@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <title>Büyük Kokina Buketi</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #330b1c 0%, #0a0106 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        h1 {
+            position: absolute;
+            bottom: 35px;
+            margin: 0;
+            font-family: 'Great Vibes', cursive;
+            font-size: 4rem;
+            color: #f8df7c;
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px rgba(248, 223, 124, 0.7), 0 0 30px rgba(217, 4, 41, 0.5);
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeUp 2.5s ease forwards;
+            animation-delay: 2.2s;
+            /* Buket çizildikten sonra belirir */
+            pointer-events: none;
+        }
+
+        @keyframes fadeUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="kokinaCanvas"></canvas>
+    <h1>Mutlu Yıllar</h1>
+
+    <script>
+        const canvas = document.getElementById('kokinaCanvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2 + 160; // Buketin düğüm noktası
+
+        // Ekran boyutuna göre otomatik ölçekleme
+        const scaleFactor = Math.min(canvas.width / 900, canvas.height / 750, 1.15);
+
+        // Arka plan parıltıları (kar/yıldız/bokeh)
+        const particles = Array.from({ length: 100 }, () => ({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: Math.random() * 2.5 + 0.5,
+            speedY: Math.random() * 0.45 + 0.15,
+            speedX: (Math.random() - 0.5) * 0.25,
+            alpha: Math.random() * 0.7 + 0.2,
+            isGold: Math.random() > 0.75
+        }));
+
+        function drawParticles() {
+            particles.forEach(p => {
+                p.y -= p.speedY;
+                p.x += p.speedX;
+                if (p.y < 0) p.y = canvas.height;
+                if (p.x < 0) p.x = canvas.width;
+                if (p.x > canvas.width) p.x = 0;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = p.isGold
+                    ? `rgba(255, 220, 130, ${p.alpha})`
+                    : `rgba(255, 230, 235, ${p.alpha})`;
+                ctx.fill();
+            });
+        }
+
+        // Damarlı, sivri uçlu Kokina yaprağı
+        function drawLeaf(x, y, angle, scale, color) {
+            if (scale <= 0) return;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            ctx.scale(scale, scale);
+
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-15, -18, -12, -48, 0, -64);
+            ctx.bezierCurveTo(12, -48, 15, -18, 0, 0);
+            ctx.fillStyle = color;
+            ctx.fill();
+
+            // Orta ana damar
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -54);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            // Yan damarlar
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.lineWidth = 0.8;
+            for (let i = 1; i <= 3; i++) {
+                const vy = -i * 13;
+                ctx.beginPath();
+                ctx.moveTo(0, vy);
+                ctx.lineTo(-7, vy - 7);
+                ctx.moveTo(0, vy);
+                ctx.lineTo(7, vy - 7);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        // Derinlikli, parlak kırmızı Kokina meyvesi
+        function drawBerry(x, y, radius, isGold = false) {
+            if (radius <= 0) return;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+
+            const grad = ctx.createRadialGradient(
+                x - radius * 0.3, y - radius * 0.3, radius * 0.1,
+                x, y, radius
+            );
+
+            if (isGold) {
+                grad.addColorStop(0, '#fff3b0');
+                grad.addColorStop(0.5, '#e09f3e');
+                grad.addColorStop(1, '#7f4f24');
+                ctx.shadowColor = 'rgba(255, 210, 90, 0.6)';
+                ctx.shadowBlur = 10;
+            } else {
+                grad.addColorStop(0, '#ff5c77');
+                grad.addColorStop(0.45, '#d90429');
+                grad.addColorStop(1, '#520010');
+                ctx.shadowColor = 'rgba(255, 20, 60, 0.55)';
+                ctx.shadowBlur = 12;
+            }
+
+            ctx.fillStyle = grad;
+            ctx.fill();
+
+            // Parlama noktası
+            ctx.beginPath();
+            ctx.arc(x - radius * 0.3, y - radius * 0.3, radius * 0.25, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+            ctx.shadowBlur = 0;
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Buket ambalaj kağıdı (arka ve ön katman)
+        function drawPaperBack(alpha) {
+            if (alpha <= 0) return;
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY + 110);
+            ctx.lineTo(centerX - 185, centerY - 220);
+            ctx.quadraticCurveTo(centerX - 90, centerY - 260, centerX, centerY - 245);
+            ctx.quadraticCurveTo(centerX + 90, centerY - 260, centerX + 185, centerY - 220);
+            ctx.closePath();
+
+            const grad = ctx.createLinearGradient(centerX - 150, centerY - 240, centerX + 150, centerY + 100);
+            grad.addColorStop(0, '#6d4c41');
+            grad.addColorStop(0.5, '#8d6e63');
+            grad.addColorStop(1, '#4e342e');
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawPaperFront(scale) {
+            if (scale <= 0) return;
+            ctx.save();
+            ctx.translate(centerX, centerY + 10);
+            ctx.scale(scale, scale);
+
+            // Sol katlanan kağıt
+            ctx.beginPath();
+            ctx.moveTo(0, 95);
+            ctx.lineTo(-145, -100);
+            ctx.lineTo(-15, -35);
+            ctx.closePath();
+            const gradL = ctx.createLinearGradient(-145, -100, 0, 95);
+            gradL.addColorStop(0, '#d7ccc8');
+            gradL.addColorStop(1, '#a1887f');
+            ctx.fillStyle = gradL;
+            ctx.fill();
+
+            // Sağ katlanan kağıt
+            ctx.beginPath();
+            ctx.moveTo(0, 95);
+            ctx.lineTo(145, -100);
+            ctx.lineTo(15, -35);
+            ctx.closePath();
+            const gradR = ctx.createLinearGradient(145, -100, 0, 95);
+            gradR.addColorStop(0, '#bcaaa4');
+            gradR.addColorStop(1, '#8d6e63');
+            ctx.fillStyle = gradR;
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        // 11 adet gür Kokina dalı
+        const stems = [
+            // Dış / geniş dallar
+            { endX: -200, endY: -240, ctrlX: -90, ctrlY: -120, leaves: [0.22, 0.4, 0.58, 0.75, 0.9] },
+            { endX: 200, endY: -235, ctrlX: 90, ctrlY: -120, leaves: [0.22, 0.4, 0.58, 0.75, 0.9] },
+            { endX: -155, endY: -310, ctrlX: -65, ctrlY: -150, leaves: [0.2, 0.38, 0.56, 0.74, 0.88] },
+            { endX: 155, endY: -305, ctrlX: 65, ctrlY: -150, leaves: [0.2, 0.38, 0.56, 0.74, 0.88] },
+            // Orta dallar
+            { endX: -105, endY: -350, ctrlX: -45, ctrlY: -170, leaves: [0.25, 0.45, 0.65, 0.82] },
+            { endX: 105, endY: -345, ctrlX: 45, ctrlY: -170, leaves: [0.25, 0.45, 0.65, 0.82] },
+            { endX: -50, endY: -375, ctrlX: -20, ctrlY: -180, leaves: [0.28, 0.48, 0.68, 0.85] },
+            { endX: 50, endY: -370, ctrlX: 20, ctrlY: -180, leaves: [0.28, 0.48, 0.68, 0.85] },
+            // Merkez ve ön dolgu dalları
+            { endX: 0, endY: -395, ctrlX: 5, ctrlY: -195, leaves: [0.26, 0.46, 0.66, 0.86] },
+            { endX: -80, endY: -220, ctrlX: -30, ctrlY: -100, leaves: [0.35, 0.6, 0.82] },
+            { endX: 80, endY: -215, ctrlX: 30, ctrlY: -100, leaves: [0.35, 0.6, 0.82] }
+        ];
+
+        // Bol ve büyük kırmızı meyve kümeleri + altın tomurcuklar
+        const berryClusters = [
+            { x: 0, y: -310, count: 7 },
+            { x: -60, y: -290, count: 6 },
+            { x: 60, y: -285, count: 6 },
+            { x: -120, y: -255, count: 6 },
+            { x: 120, y: -250, count: 6 },
+            { x: -175, y: -210, count: 5 },
+            { x: 175, y: -205, count: 5 },
+            { x: -35, y: -220, count: 6 },
+            { x: 35, y: -215, count: 6 },
+            { x: -95, y: -185, count: 5 },
+            { x: 95, y: -180, count: 5 },
+            { x: 0, y: -160, count: 6 },
+            { x: -140, y: -155, count: 5 },
+            { x: 140, y: -150, count: 5 },
+            { x: -70, y: -345, count: 5 },
+            { x: 70, y: -340, count: 5 }
+        ];
+
+        const berries = [];
+        berryClusters.forEach(c => {
+            for (let i = 0; i < c.count; i++) {
+                const angle = (Math.PI * 2 / c.count) * i + Math.random() * 0.4;
+                const dist = Math.random() * 18 + 5;
+                berries.push({
+                    x: c.x + Math.cos(angle) * dist,
+                    y: c.y + Math.sin(angle) * dist,
+                    r: Math.random() * 3.5 + 7.5,
+                    isGold: false
+                });
+            }
+            // Her kümenin yanına 1 adet minik altın tomurcuk ekle
+            berries.push({
+                x: c.x + (Math.random() - 0.5) * 45,
+                y: c.y + (Math.random() - 0.5) * 45,
+                r: Math.random() * 2 + 4,
+                isGold: true
+            });
+        });
+
+        function getQuadraticPoint(t, p0, p1, p2) {
+            const x = (1 - t) * (1 - t) * p0.x + 2 * (1 - t) * t * p1.x + t * t * p2.x;
+            const y = (1 - t) * (1 - t) * p0.y + 2 * (1 - t) * t * p1.y + t * t * p2.y;
+            return { x, y };
+        }
+
+        // Büyük, gölgeli altın saten fiyonk
+        function drawRibbon(scale) {
+            if (scale <= 0) return;
+            ctx.save();
+            ctx.translate(centerX, centerY - 25);
+            ctx.scale(scale, scale);
+
+            const bowGrad = ctx.createLinearGradient(-60, -30, 60, 40);
+            bowGrad.addColorStop(0, '#f4d35e');
+            bowGrad.addColorStop(0.5, '#e9c46a');
+            bowGrad.addColorStop(1, '#c58e2a');
+
+            ctx.fillStyle = bowGrad;
+            ctx.strokeStyle = '#9c6615';
+            ctx.lineWidth = 1.5;
+
+            // Sol büyük fiyonk kanadı
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(-65, -45, -80, 35, 0, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            // Sağ büyük fiyonk kanadı
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(65, -45, 80, 35, 0, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            // Fiyonk iç gölge kıvrımları
+            ctx.strokeStyle = 'rgba(120, 70, 10, 0.35)';
+            ctx.beginPath();
+            ctx.moveTo(-10, 2);
+            ctx.quadraticCurveTo(-35, -8, -48, 2);
+            ctx.moveTo(10, 2);
+            ctx.quadraticCurveTo(35, -8, 48, 2);
+            ctx.stroke();
+
+            // Aşağı sarkan uzun kurdele uçları
+            ctx.fillStyle = bowGrad;
+            ctx.strokeStyle = '#9c6615';
+
+            ctx.beginPath();
+            ctx.moveTo(-5, 6);
+            ctx.quadraticCurveTo(-28, 55, -52, 110);
+            ctx.lineTo(-32, 98);
+            ctx.lineTo(-22, 112);
+            ctx.quadraticCurveTo(-12, 55, 2, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(5, 6);
+            ctx.quadraticCurveTo(28, 55, 52, 110);
+            ctx.lineTo(32, 98);
+            ctx.lineTo(22, 112);
+            ctx.quadraticCurveTo(12, 55, -2, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            // Orta düğüm
+            ctx.beginPath();
+            ctx.roundRect(-13, -12, 26, 26, 7);
+            ctx.fillStyle = '#f8df7c';
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        let progress = 0;
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawParticles();
+
+            ctx.save();
+            // Tüm buketi ekran boyutuna göre ortala ve ölçekle
+            ctx.translate(centerX, centerY);
+            ctx.scale(scaleFactor, scaleFactor);
+            ctx.translate(-centerX, -centerY);
+
+            // 1. Arka ambalaj kağıdı
+            drawPaperBack(Math.min(progress / 0.2, 1));
+
+            // 2. Dallar ve çeşitli yapraklar
+            const stemProgress = Math.min(progress / 0.45, 1);
+            const leafPalette = ['#1b4332', '#2d6a4f', '#40916c'];
+
+            stems.forEach(s => {
+                const p0 = { x: centerX, y: centerY + 70 };
+                const p1 = { x: centerX + s.ctrlX, y: centerY + s.ctrlY };
+                const p2 = { x: centerX + s.endX, y: centerY + s.endY };
+
+                ctx.beginPath();
+                ctx.moveTo(p0.x, p0.y);
+                for (let t = 0; t <= stemProgress; t += 0.02) {
+                    const pt = getQuadraticPoint(t, p0, p1, p2);
+                    ctx.lineTo(pt.x, pt.y);
+                }
+                ctx.strokeStyle = '#143627';
+                ctx.lineWidth = 4.5;
+                ctx.lineCap = 'round';
+                ctx.stroke();
+
+                s.leaves.forEach((lt, idx) => {
+                    if (stemProgress > lt) {
+                        const pt = getQuadraticPoint(lt, p0, p1, p2);
+                        const leafScale = Math.min((progress - lt * 0.4) * 4, 1.0);
+                        const color = leafPalette[idx % leafPalette.length];
+                        drawLeaf(pt.x, pt.y, -0.75 - idx * 0.14, leafScale, color);
+                        drawLeaf(pt.x, pt.y, 0.75 + idx * 0.14, leafScale, color);
+                    }
+                });
+            });
+
+            // 3. Ön ambalaj kağıdı (dalların altını sarar)
+            if (progress > 0.25) {
+                drawPaperFront(Math.min((progress - 0.25) / 0.25, 1));
+            }
+
+            // 4. Kırmızı meyveler ve altın tomurcuklar
+            if (progress > 0.35) {
+                const berryProgress = Math.min((progress - 0.35) / 0.45, 1);
+                berries.forEach((b, i) => {
+                    const delay = (i / berries.length) * 0.55;
+                    if (berryProgress > delay) {
+                        const scale = Math.min((berryProgress - delay) * 3.5, 1);
+                        drawBerry(centerX + b.x, centerY + b.y, b.r * scale, b.isGold);
+                    }
+                });
+            }
+
+            // 5. Büyük altın fiyonk
+            if (progress > 0.65) {
+                const ribbonScale = Math.min((progress - 0.65) / 0.3, 1);
+                drawRibbon(ribbonScale);
+            }
+
+            ctx.restore();
+
+            if (progress < 1) {
+                progress += 0.006;
+            }
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
+    </script>
+</body>
+
+</html>
