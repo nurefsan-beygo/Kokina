@@ -1,1 +1,1 @@
-# Yılbaşı için kokina çiçeği ve Mutlu Yıllar medsajı
+# Yılbaşı için kokina çiçeği ve Mutlu Yıllar mesajı
